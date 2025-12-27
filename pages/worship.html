@@ -1,0 +1,217 @@
+<div class="page worship-page">
+    <div class="container">
+        <div class="page-header animate-fade-in-down">
+            <h2 class="page-title">大雄宝殿</h2>
+            <p class="page-subtitle">心诚则灵，诸恶莫作，众善奉行</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-xl items-start">
+            <!-- 佛像区 -->
+            <div class="card card-glass flex flex-col items-center justify-center p-2xl relative overflow-hidden"
+                style="min-height: 500px;">
+                <!-- 光晕背景 -->
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div class="w-64 h-64 rounded-full bg-yellow-400 opacity-10 blur-3xl animate-halo-glow"></div>
+                </div>
+
+                <!-- 佛像 -->
+                <div class="text-center relative z-10 animate-fade-in mb-xl">
+                    <div style="font-size: 180px; filter: drop-shadow(0 0 20px rgba(212,175,55,0.4));"
+                        class="animate-breathe">
+                        ☸️
+                    </div>
+                </div>
+
+                <!-- 供桌 -->
+                <div class="w-full flex justify-center gap-xl mt-auto z-10">
+                    <div id="candle-left" class="text-4xl opacity-30 transition-all duration-500">🕯️</div>
+                    <div id="incense-pot" class="text-4xl relative">
+                        🪔
+                        <div id="incense-smoke-container"
+                            class="absolute bottom-full left-1/2 transform -translate-x-1/2 w-full h-32 pointer-events-none">
+                        </div>
+                    </div>
+                    <div id="candle-right" class="text-4xl opacity-30 transition-all duration-500">🕯️</div>
+                </div>
+            </div>
+
+            <!-- 操作区 -->
+            <div class="flex flex-col gap-lg animate-fade-in-up delay-200">
+                <!-- 功德箱 -->
+                <div class="card bg-warm p-lg flex items-center justify-between">
+                    <div>
+                        <h4 class="text-lg mb-xs">今日功德</h4>
+                        <div id="session-merit" class="text-3xl text-gold font-display font-bold">0</div>
+                    </div>
+                    <div class="text-4xl">✨</div>
+                </div>
+
+                <!-- 互动按钮组 -->
+                <div class="grid grid-cols-2 gap-md">
+                    <button
+                        class="card hover:bg-white transition-colors p-lg flex flex-col items-center gap-sm cursor-pointer interactive"
+                        onclick="actions.lightCandle()">
+                        <span class="text-4xl">🕯️</span>
+                        <span class="font-bold">供灯</span>
+                        <span class="text-xs text-muted">功德 +5</span>
+                    </button>
+
+                    <button
+                        class="card hover:bg-white transition-colors p-lg flex flex-col items-center gap-sm cursor-pointer interactive"
+                        onclick="actions.offerIncense()">
+                        <span class="text-4xl">🥢</span>
+                        <span class="font-bold">上香</span>
+                        <span class="text-xs text-muted">功德 +10</span>
+                    </button>
+
+                    <button id="btn-wooden-fish"
+                        class="card hover:bg-white transition-colors p-lg flex flex-col items-center gap-sm cursor-pointer interactive active:scale-95 transform transition-transform"
+                        onclick="actions.knockFish()">
+                        <span class="text-4xl">🐡</span>
+                        <span class="font-bold">敲木鱼</span>
+                        <span class="text-xs text-muted">功德 +1</span>
+                    </button>
+
+                    <button
+                        class="card hover:bg-white transition-colors p-lg flex flex-col items-center gap-sm cursor-pointer interactive"
+                        onclick="actions.countBeads()">
+                        <span id="beads-icon" class="text-4xl transition-transform duration-500">📿</span>
+                        <span class="font-bold">念珠</span>
+                        <span class="text-xs text-muted">功德 +1</span>
+                    </button>
+                </div>
+
+                <!-- 跪拜区 -->
+                <button class="btn btn-primary btn-lg w-full py-xl mt-md interactive" onmousedown="actions.startBow()"
+                    onmouseup="actions.endBow()" onmouseleave="actions.endBow()" ontouchstart="actions.startBow()"
+                    ontouchend="actions.endBow()">
+                    <span class="text-2xl">🙏</span>
+                    <span>长按顶礼膜拜</span>
+                </button>
+
+                <p class="text-center text-sm text-muted mt-sm">
+                    诚心礼拜，消灾延寿
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.initWorship = function () {
+        let sessionMerit = 0;
+        let bowTimer = null;
+
+        // 动作处理器
+        window.actions = {
+            // 供灯
+            lightCandle: async function () {
+                const left = document.getElementById('candle-left');
+                const right = document.getElementById('candle-right');
+
+                if (left.classList.contains('opacity-100')) {
+                    App.showToast('心灯已亮，无需重复', 'info');
+                    return;
+                }
+
+                left.classList.remove('opacity-30');
+                left.classList.add('opacity-100', 'animate-flicker');
+
+                setTimeout(() => {
+                    right.classList.remove('opacity-30');
+                    right.classList.add('opacity-100', 'animate-flicker');
+                }, 200);
+
+                Audio.play('match'); // 需要添加火柴音效，暂时用click替代或添加
+                Audio.play('chime');
+                Particles.createLightEffect(window.innerWidth / 4, window.innerHeight / 2); // 简化位置
+
+                await User.addMerit(5, 'worship', '供灯');
+                updateMerit(5);
+            },
+
+            // 上香
+            offerIncense: async function () {
+                const container = document.getElementById('incense-smoke-container');
+                if (container.children.length > 5) {
+                    App.showToast('香火已盛，心诚则灵', 'info');
+                    return;
+                }
+
+                // 创建烟雾粒子 HTML 表现（配合CSS）
+                const smoke = document.createElement('div');
+                smoke.className = 'text-2xl absolute bottom-0 left-1/2 transform -translate-x-1/2 animate-incense-smoke opacity-0';
+                smoke.innerText = '☁️';
+                smoke.style.left = (50 + (Math.random() - 0.5) * 20) + '%';
+                container.appendChild(smoke);
+
+                // Canvas 粒子更细腻
+                Particles.createSmokeEffect(window.innerWidth / 3, window.innerHeight * 0.6); // 还是简化位置
+
+                Audio.play('chime');
+                await User.addMerit(10, 'worship', '上香');
+                updateMerit(10);
+
+                setTimeout(() => smoke.remove(), 4000);
+            },
+
+            // 敲木鱼
+            knockFish: async function () {
+                const btn = document.getElementById('btn-wooden-fish');
+
+                // 视觉反馈
+                const text = document.createElement('div');
+                text.innerText = '功德 +1';
+                text.className = 'fixed text-gold font-bold animate-fade-in-up pointer-events-none';
+                const rect = btn.getBoundingClientRect();
+                text.style.left = (rect.left + rect.width / 2) + 'px';
+                text.style.top = (rect.top) + 'px';
+                document.body.appendChild(text);
+
+                Audio.playKnock();
+
+                // 震动
+                if (navigator.vibrate) navigator.vibrate(50);
+
+                await User.addMerit(1, 'worship', '敲木鱼');
+                updateMerit(1);
+
+                setTimeout(() => text.remove(), 1000);
+            },
+
+            // 念珠
+            countBeads: async function () {
+                const icon = document.getElementById('beads-icon');
+                icon.classList.add('rotate-180'); // 需要添加对应CSS类或动画
+                icon.style.transform = `rotate(${Math.random() * 360}deg)`;
+
+                Audio.playClick();
+                await User.addMerit(1, 'worship', '念珠');
+                updateMerit(1);
+            },
+
+            // 跪拜
+            startBow: function () {
+                bowTimer = setTimeout(async () => {
+                    Audio.playBell();
+                    App.showToast('顶礼膜拜，功德无量', 'merit');
+                    await User.addMerit(20, 'worship', '顶礼');
+                    updateMerit(20);
+                }, 1000);
+            },
+
+            endBow: function () {
+                if (bowTimer) {
+                    clearTimeout(bowTimer);
+                    bowTimer = null;
+                }
+            }
+        };
+
+        function updateMerit(inc) {
+            sessionMerit += inc;
+            document.getElementById('session-merit').textContent = sessionMerit;
+            App.updateUserUI(); // 更新全局功德
+        }
+    };
+</script>

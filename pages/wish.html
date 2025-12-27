@@ -1,0 +1,144 @@
+<div class="page wish-page">
+    <div class="container relative" style="min-height: 80vh;">
+        <!-- 背景层作为单独元素以便于叠放 -->
+        <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+            <!-- 星空背景由 CSS/Canvas 处理 -->
+        </div>
+
+        <div class="page-header animate-fade-in-down relative z-10">
+            <h2 class="page-title text-gold" style="text-shadow: 0 0 10px rgba(0,0,0,0.5);">许愿池</h2>
+            <p class="page-subtitle text-white" style="text-shadow: 0 0 5px rgba(0,0,0,0.8);">
+                心诚则愿成，放飞孔明灯，寄托美好希冀
+            </p>
+        </div>
+
+        <div class="flex flex-col items-center justify-center relative z-10">
+            <!-- 放飞按钮 -->
+            <button
+                class="btn btn-primary btn-lg rounded-full w-24 h-24 flex flex-col items-center justify-center gap-xs shadow-glow animate-breathe mb-2xl"
+                onclick="actions.openWishModal()">
+                <span class="text-3xl">🏮</span>
+                <span class="text-xs">许愿</span>
+            </button>
+
+            <!-- 天空区域 (视觉留白) -->
+            <div id="sky-area" class="w-full h-96 relative pointer-events-none">
+                <!-- 动态生成的孔明灯将在这里 -->
+            </div>
+
+            <!-- 底部许愿池 -->
+            <div class="w-full max-w-2xl h-32 bg-blue-900 bg-opacity-30 backdrop-blur rounded-full relative mt-auto border-t border-white border-opacity-10 shadow-lg flex items-center justify-center group cursor-pointer"
+                onclick="actions.tossCoin()">
+                <div class="text-center text-white text-opacity-70 group-hover:text-opacity-100 transition-opacity">
+                    <span class="text-2xl block mb-xs">🪙</span>
+                    点击投币许愿 (功德 -1)
+                </div>
+            </div>
+        </div>
+
+        <!-- 许愿模态框 -->
+        <div id="wish-modal" class="modal-overlay">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3 class="modal-title">写下心愿</h3>
+                    <button class="modal-close">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="input-group mb-lg">
+                        <textarea id="wish-content" class="input textarea" placeholder="愿..." rows="4"
+                            maxlength="50"></textarea>
+                        <div class="text-right text-xs text-muted mt-xs">
+                            最多50字
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-full" onclick="actions.releaseLantern()">
+                        放飞孔明灯 (功德 -5)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.initWish = function () {
+        // 切换到夜间模式增强体验
+        const isNight = document.documentElement.getAttribute('data-theme') === 'night';
+        if (!isNight) {
+            // 临时提示
+            App.showToast('为您切换至夜景以观灯', 'info');
+            document.documentElement.setAttribute('data-theme', 'night');
+
+            // 页面离开时恢复? 这里简化处理，用户可以手动切回
+        }
+
+        window.actions = {
+            openWishModal: function () {
+                document.getElementById('wish-modal').classList.add('active');
+            },
+
+            releaseLantern: async function () {
+                const content = document.getElementById('wish-content').value.trim();
+                if (!content) return App.showToast('心愿不可为空', 'error');
+
+                const user = User.getCurrentUser();
+                if (!user) return App.showToast('请先登录', 'info');
+
+                if (user.merit < 5) return App.showToast('功德不足 (需5点)', 'error');
+
+                // 扣除功德
+                await User.addMerit(-5, 'wish', '放飞许愿灯');
+
+                // 保存
+                await Storage.add('wishes', {
+                    userId: user.id,
+                    content,
+                    type: 'lantern'
+                });
+
+                // 关闭并清除
+                document.getElementById('wish-modal').classList.remove('active');
+                document.getElementById('wish-content').value = '';
+
+                // 动画
+                createLantern(content);
+                User.unlockAchievement('first_wish');
+                App.showToast('愿望已随灯飞向天际', 'success');
+            },
+
+            tossCoin: async function () {
+                const user = User.getCurrentUser();
+                if (!user) return App.showToast('请先登录', 'info');
+                if (user.merit < 1) return App.showToast('功德不足', 'error');
+
+                await User.addMerit(-1, 'wish', '投币许愿');
+
+                Audio.play('water'); // 需要水声
+                Particles.createLightEffect(window.innerWidth / 2, window.innerHeight - 100);
+                App.showToast('投币成功，福气+1', 'merit');
+            }
+        };
+
+        function createLantern(text) {
+            const sky = document.getElementById('sky-area');
+            const el = document.createElement('div');
+            el.className = 'absolute text-center animate-lantern-rise text-gold shadow-glow';
+            el.style.left = Math.random() * 80 + 10 + '%';
+            el.style.bottom = '-50px';
+            el.innerHTML = `
+                <div class="text-4xl animate-lantern-sway">🏮</div>
+                <div class="text-xs text-white opacity-80 mt-1">${text}</div>
+            `;
+            sky.appendChild(el);
+
+            setTimeout(() => el.remove(), 8000);
+        }
+
+        // 生成一些背景灯笼
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                createLantern('');
+            }
+        }, 3000);
+    };
+</script>

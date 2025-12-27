@@ -1,0 +1,94 @@
+<div class="page profile-page">
+    <div class="container max-w-3xl">
+        <div class="page-header">
+            <h2 class="page-title">个人修行</h2>
+        </div>
+
+        <!-- 用户信息卡 -->
+        <div class="card p-2xl mb-xl text-center relative overflow-hidden">
+            <div class="absolute top-0 right-0 p-lg text-gold text-sm font-bold opacity-50">
+                连续修行 <span id="user-streak">0</span> 天
+            </div>
+
+            <div class="text-6xl mb-md animate-breathe" id="profile-avatar">🙏</div>
+            <h3 class="text-2xl mb-xs flex items-center justify-center gap-sm">
+                <span id="profile-name">未登录</span>
+                <span class="text-xs px-2 py-1 bg-gold-light rounded-full text-dark hidden" id="achieve-badge">通过</span>
+            </h3>
+            <div class="text-gold font-display text-4xl font-bold my-md">
+                <span id="profile-merit">0</span> <span class="text-sm font-normal text-muted">功德</span>
+            </div>
+
+            <div class="flex justify-center gap-md mt-lg">
+                <button class="btn btn-ghost btn-sm" id="logout-btn-profile"
+                    onclick="User.logout(); location.reload();">退出登录</button>
+            </div>
+        </div>
+
+        <!-- 成就墙 -->
+        <h4 class="text-xl mb-md pl-sm border-l-4 border-gold">修行成就</h4>
+        <div class="grid grid-cols-4 gap-md mb-xl" id="achievements-grid">
+            <!-- 动态生成 -->
+        </div>
+
+        <!-- 功德记录 -->
+        <h4 class="text-xl mb-md pl-sm border-l-4 border-gold">功德簿</h4>
+        <div class="card p-md" style="max-height: 300px; overflow-y: auto;">
+            <ul id="merit-history" class="space-y-sm">
+                <li class="text-muted text-center py-md">暂无记录</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.initProfile = async function () {
+        const user = User.getCurrentUser();
+        if (!user) {
+            App.showToast('请先登录', 'info');
+            // setTimeout(() => location.hash = '#/', 1000);
+            return;
+        }
+
+        // 填充基本信息
+        document.getElementById('profile-name').textContent = user.dharmaName;
+        document.getElementById('profile-avatar').textContent = user.avatar;
+        document.getElementById('profile-merit').textContent = user.merit;
+        document.getElementById('user-streak').textContent = user.streak;
+
+        // 渲染成就
+        const allAchievements = User.getAllAchievements();
+        const achieveGrid = document.getElementById('achievements-grid');
+        achieveGrid.innerHTML = '';
+
+        allAchievements.forEach(a => {
+            const el = document.createElement('div');
+            el.className = `card p-sm text-center ${a.unlocked ? 'card-glow border-gold' : 'opacity-50 grayscale'}`;
+            el.innerHTML = `
+                <div class="text-2xl mb-xs">${a.icon}</div>
+                <div class="text-xs font-bold truncate">${a.name}</div>
+                <div class="text-xs text-muted scale-75">${a.desc}</div>
+            `;
+            achieveGrid.appendChild(el);
+        });
+
+        // 渲染功德历史
+        const history = await User.getMeritHistory();
+        const historyList = document.getElementById('merit-history');
+        if (history.length > 0) {
+            historyList.innerHTML = '';
+            history.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(h => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center text-sm border-b border-light pb-xs last:border-0';
+                li.innerHTML = `
+                    <div>
+                        <span class="mr-sm">${new Date(h.createdAt).toLocaleDateString()}</span>
+                        <span>${h.description}</span>
+                    </div>
+                    <span class="font-bold ${h.amount > 0 ? 'text-gold' : 'text-red'}">${h.amount > 0 ? '+' : ''}${h.amount}</span>
+                `;
+                historyList.appendChild(li);
+            });
+        }
+    };
+</script>

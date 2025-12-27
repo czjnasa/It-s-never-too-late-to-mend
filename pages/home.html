@@ -1,0 +1,60 @@
+<div class="page home-page">
+    <div class="container text-center">
+        <div class="hero-section animate-fade-in-up">
+            <h1 class="mb-lg" style="letter-spacing: 0.1em; color: var(--primary-gold);">亡羊补牢</h1>
+            <h2 class="mb-xl text-muted" style="font-weight: normal;">It's never too late to mend</h2>
+
+            <p class="mb-2xl page-subtitle">
+                这里是一个暂避风雨的港湾。<br>
+                无论过去走过多少弯路，只要此刻回头，便是归途。<br>
+                请卸下心中的重担，从这里开始新的修行。
+            </p>
+
+            <button class="btn btn-primary btn-lg animate-fade-in delay-500" onclick="location.hash='#/worship'">
+                <span class="text-xl">🙏</span>
+                开始净化心灵
+            </button>
+        </div>
+
+        <div class="features-grid grid grid-cols-3 gap-xl mt-3xl animate-fade-in delay-700">
+            <a href="#/worship" class="card card-glass card-glow text-center group">
+                <div class="text-5xl mb-md transform transition-transform group-hover:scale-110">🏯</div>
+                <h3 class="mb-sm text-xl">大殿礼佛</h3>
+                <p class="text-sm">点灯、上香、敲木鱼，积攒功德</p>
+            </a>
+
+            <a href="#/confession" class="card card-glass card-glow text-center group">
+                <div class="text-5xl mb-md transform transition-transform group-hover:scale-110">🔥</div>
+                <h3 class="mb-sm text-xl">忏悔之墙</h3>
+                <p class="text-sm">写下过往，焚烧罪业，重新开始</p>
+            </a>
+
+            <a href="#/wish" class="card card-glass card-glow text-center group">
+                <div class="text-5xl mb-md transform transition-transform group-hover:scale-110">🏮</div>
+                <h3 class="mb-sm text-xl">祈愿放灯</h3>
+                <p class="text-sm">许下心愿，放飞孔明灯，寄托希望</p>
+            </a>
+        </div>
+
+        <div class="mt-3xl text-sm text-muted animate-fade-in delay-1000">
+            <p>已累计有 <span id="total-users" class="text-gold font-bold">...</span> 位修行者在此净化心灵</p>
+            <p>今日已产生 <span id="total-merits" class="text-gold font-bold">...</span> 点功德</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.initHome = async function () {
+        // 更新统计数据 (模拟)
+        const userCount = await Storage.count('users');
+        const meritCount = await Storage.count('merits');
+
+        document.getElementById('total-users').textContent = userCount + 1024; // 初始基数
+        document.getElementById('total-merits').textContent = meritCount * 10 + 5201314;
+
+        // 确保背景音乐
+        if (!Audio.getMuted() && User.isLoggedIn()) {
+            Audio.playBGM();
+        }
+    };
+</script>

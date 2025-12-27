@@ -1,0 +1,149 @@
+<div class="page scripture-page">
+    <div class="container">
+        <div class="page-header animate-fade-in-down">
+            <h2 class="page-title">藏经阁</h2>
+            <p class="page-subtitle">深入经藏，智慧如海</p>
+        </div>
+
+        <div class="grid grid-cols-12 gap-xl">
+            <!-- 目录侧边栏 -->
+            <div class="col-span-3 tablet-col-span-12">
+                <div class="card p-md sticky top-nav">
+                    <h3 class="text-lg font-bold mb-md border-b pb-sm">经书目录</h3>
+                    <ul id="scripture-list" class="flex flex-col gap-sm">
+                        <!-- 动态生成 -->
+                        <li class="text-muted text-sm">加载中...</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 阅读区 -->
+            <div class="col-span-9 tablet-col-span-12">
+                <div id="reader-container" class="card p-2xl min-h-screen relative bg-paper animate-scroll-unroll">
+                    <!-- 动态内容 -->
+                    <div class="text-center mt-3xl text-muted">请选择左侧经文开始阅读...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 简单的栅格系统补丁，如果main.css没覆盖 */
+    .col-span-3 {
+        grid-column: span 3;
+    }
+
+    .col-span-9 {
+        grid-column: span 9;
+    }
+
+    .bg-paper {
+        background-color: #fdfbf7;
+        border: 1px solid #e8e0d5;
+    }
+
+    [data-theme="night"] .bg-paper {
+        background-color: #2a2a3e;
+        border-color: #3b3b4f;
+    }
+
+    .sticky {
+        position: sticky;
+    }
+
+    .top-nav {
+        top: 90px;
+    }
+
+    @media (max-width: 768px) {
+        .tablet-col-span-12 {
+            grid-column: span 12;
+        }
+    }
+</style>
+
+<script>
+    window.initScripture = async function () {
+        let scriptures = [];
+
+        // 定义操作 (移至顶部确保可用)
+        window.actions = {
+            openScripture: function (id) {
+                const item = scriptures.find(s => s.id === id);
+                if (!item) return;
+
+                const container = document.getElementById('reader-container');
+
+                // 重新触发动画
+                container.classList.remove('animate-scroll-unroll');
+                void container.offsetWidth; // trigger reflow
+                container.classList.add('animate-scroll-unroll');
+
+                let contentHtml = item.content.map(p => `<p class="text-lg leading-relaxed mb-lg indent-lg">${p}</p>`).join('');
+
+                container.innerHTML = `
+                    <div class="text-center mb-3xl border-b pb-xl border-dashed">
+                        <h1 class="text-3xl font-display mb-md text-gold">${item.title}</h1>
+                        ${item.author ? `<div class="text-muted text-sm">${item.author}</div>` : ''}
+                    </div>
+                    
+                    <div class="prose max-w-none font-display">
+                        ${contentHtml}
+                    </div>
+                    
+                    <div class="mt-3xl pt-xl border-t text-center">
+                        <button class="btn btn-secondary" onclick="actions.finishReading(${id}, ${item.merit})">
+                            🙏 读诵圆满 (功德 +${item.merit})
+                        </button>
+                    </div>
+                `;
+
+                window.scrollTo(0, 0);
+            },
+
+            finishReading: async function (id, merit) {
+                Audio.play('bell');
+                await User.addMerit(merit, 'read', `读诵《经文#${id}》`);
+                App.showToast(`读诵圆满，功德 +${merit}`, 'merit');
+                User.unlockAchievement('reader');
+            }
+        };
+
+        try {
+            console.log('Fetching scriptures from /data/scriptures.json...');
+            const res = await fetch('/data/scriptures.json');
+            if (!res.ok) {
+                throw new Error(`HTTP error! status: ${res.status}`);
+            }
+            scriptures = await res.json();
+            console.log('Scriptures loaded:', scriptures.length);
+            renderList();
+        } catch (e) {
+            console.error('加载经文失败:', e);
+            document.getElementById('scripture-list').innerHTML = `
+                <li class="text-red p-sm">
+                    <div>数据加载失败</div>
+                    <div class="text-xs text-muted mt-xs">${e.message}</div>
+                </li>`;
+        }
+
+        function renderList() {
+            const list = document.getElementById('scripture-list');
+            list.innerHTML = '';
+
+            scriptures.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <button class="w-full text-left p-sm rounded hover:bg-gold-light transition-colors text-sm ${item.id === 1 ? 'font-bold text-gold' : ''}" onclick="actions.openScripture(${item.id})">
+                        ${item.title}
+                    </button>
+                `;
+                list.appendChild(li);
+            });
+
+            // 默认打开第一个
+            if (scriptures.length > 0) actions.openScripture(scriptures[0].id);
+        }
+    };
+</script>

@@ -1,0 +1,159 @@
+<div class="page confession-page">
+    <div class="container">
+        <div class="page-header animate-fade-in-down">
+            <h2 class="page-title">忏悔之墙</h2>
+            <p class="page-subtitle">往昔所造诸恶业，皆由无始贪嗔痴。<br>从身语意之所生，一切我今皆忏悔。</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2xl tablet-grid-col-1">
+            <!-- 左侧：输入区 -->
+            <div class="animate-fade-in-left delay-200">
+                <div class="card p-xl relative overflow-hidden">
+                    <div class="mb-lg">
+                        <label class="block mb-sm font-bold text-muted">忏悔文</label>
+                        <select id="template-select" class="input mb-md" onchange="actions.useTemplate(this.value)">
+                            <option value="">-- 选择忏悔文模板 (可选) --</option>
+                            <option value="confession_3">忏悔三业：往昔所造诸恶业...</option>
+                            <option value="confession_puxian">普贤忏悔：我曾于过去无始劫中...</option>
+                            <option value="confession_custom">自定义</option>
+                        </select>
+
+                        <textarea id="confession-text" class="input textarea input-zen w-full bg-paper"
+                            placeholder="在此写下心中的悔恨与重担，不论是曾经的过错，还是无法释怀的往事... (支持Markdown格式)" rows="8"></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-sm text-sm text-muted">
+                            <input type="checkbox" id="is-public" checked>
+                            <label for="is-public">匿名公开在墙上 (也是一种勇气)</label>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="actions.submitConfession()">
+                            <span>🔥</span>
+                            <span>焚烧罪业</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-xl text-center text-muted text-sm">
+                    <p>焚烧那一刻，心中重担亦随烟散去</p>
+                </div>
+            </div>
+
+            <!-- 右侧：忏悔墙 (瀑布流) -->
+            <div class="confession-wall-container animate-fade-in-right delay-200">
+                <div class="flex justify-between items-center mb-md">
+                    <h3 class="text-xl">众生忏悔</h3>
+                    <button class="btn btn-ghost btn-sm" onclick="actions.refreshWall()">🔄 刷新</button>
+                </div>
+
+                <div id="confession-wall" class="grid grid-cols-1 gap-md"
+                    style="max-height: 600px; overflow-y: auto; padding-right: 5px;">
+                    <!-- 动态生成 -->
+                    <div class="text-center p-xl text-muted">加载中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.initConfession = function () {
+        const templates = {
+            confession_3: "往昔所造诸恶业，皆由无始贪嗔痴。\n从身语意之所生，一切我今皆忏悔。",
+            confession_puxian: "我曾于过去无始劫中，由贪嗔痴，发身语意，作诸恶业，无量无边。若此恶业有体相者，尽虚空界不能容受。我今悉以清净三业，遍于法界极微尘刹，一切诸佛菩萨众前，诚心忏悔，后不复造。"
+        };
+
+        window.actions = {
+            useTemplate: function (key) {
+                const textarea = document.getElementById('confession-text');
+                if (templates[key]) {
+                    textarea.value = templates[key];
+                }
+            },
+
+            submitConfession: async function () {
+                const text = document.getElementById('confession-text').value.trim();
+                const isPublic = document.getElementById('is-public').checked;
+
+                if (!text) {
+                    App.showToast('心中无字，何以忏悔？', 'error');
+                    return;
+                }
+
+                if (!User.getCurrentUser()) {
+                    App.showToast('请先登录法号，方可记录功德', 'info');
+                    return;
+                }
+
+                // 焚烧动画
+                const textarea = document.getElementById('confession-text');
+                textarea.parentElement.classList.add('animate-burn');
+                Audio.play('flame');
+
+                await new Promise(r => setTimeout(r, 2000));
+
+                // 数据保存
+                await Storage.add('confessions', {
+                    userId: User.getCurrentUser().id,
+                    content: text,
+                    isPublic: isPublic,
+                    likes: 0
+                });
+
+                // 增加功德
+                await User.addMerit(20, 'confession', '忏悔');
+
+                // 重置界面
+                textarea.value = '';
+                textarea.parentElement.classList.remove('animate-burn');
+                App.showToast('罪业已焚，心获清凉', 'success');
+
+                actions.refreshWall();
+
+                // 第一次成就
+                User.unlockAchievement('first_confession');
+            },
+
+            refreshWall: async function () {
+                const wall = document.getElementById('confession-wall');
+                wall.innerHTML = '';
+
+                const confessions = await Storage.getAll('confessions');
+                // 过滤公开的，并按时间倒序
+                const publicConfessions = confessions
+                    .filter(c => c.isPublic)
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                    .slice(0, 20); // 只显示最新的20条
+
+                if (publicConfessions.length === 0) {
+                    wall.innerHTML = '<div class="text-center p-xl text-muted">世间暂无烦恼...</div>';
+                    return;
+                }
+
+                publicConfessions.forEach(c => {
+                    const el = document.createElement('div');
+                    el.className = 'card p-md animate-fade-in-up mb-sm';
+                    el.innerHTML = `
+                        <div class="text-muted text-sm mb-sm">${new Date(c.createdAt).toLocaleDateString()}</div>
+                        <div class="text-dark font-body" style="white-space: pre-wrap;">${c.content}</div>
+                        <div class="flex justify-end mt-sm">
+                            <button class="btn btn-ghost btn-sm text-xs" onclick="actions.likeConfession(${c.id})">
+                                🕯️ 为TA送光
+                            </button>
+                        </div>
+                    `;
+                    wall.appendChild(el);
+                });
+            },
+
+            likeConfession: function (id) {
+                App.showToast('已送出一束心光', 'info');
+                Audio.play('bell');
+                // 实际逻辑应该更新数据库，简化演示
+            }
+        };
+
+        actions.refreshWall();
+    };
+</script>
