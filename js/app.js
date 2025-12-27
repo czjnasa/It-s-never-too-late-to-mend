@@ -97,6 +97,11 @@ const App = (function () {
                 link.classList.toggle('active', link.getAttribute('href') === `#${hash}`);
             });
 
+            // 底部导航栏高亮
+            document.querySelectorAll('.bottom-nav-item').forEach(link => {
+                link.classList.toggle('active', link.getAttribute('href') === `#${hash}`);
+            });
+
             // 页面进入动画
             const pageElement = appContainer.querySelector('.page');
             if (pageElement) {

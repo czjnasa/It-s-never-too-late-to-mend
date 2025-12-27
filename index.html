@@ -1,28 +1,32 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-theme="day">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Soul Mend - 心灵净化 | 礼佛 · 忏悔 · 祈愿</title>
     <meta name="description" content="一个供迷途之人礼佛、忏悔、祈愿的心灵净化之地。亡羊补牢，为时未晚。">
-    
+
     <!-- 引入样式 -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/animations.css">
     <link rel="stylesheet" href="css/responsive.css">
 </head>
+
 <body>
     <!-- 背景层 -->
     <div id="particles-canvas"></div>
-    
+
     <!-- 导航栏 -->
     <nav class="navbar">
         <div class="nav-logo">
             <span class="nav-logo-icon">🪷</span>
             <span>Soul Mend</span>
         </div>
-        
+
         <ul class="nav-links">
             <li><a href="#/" class="nav-link active">首页</a></li>
             <li><a href="#/worship" class="nav-link">礼佛</a></li>
@@ -30,19 +34,19 @@
             <li><a href="#/wish" class="nav-link">祈愿</a></li>
             <li><a href="#/scripture" class="nav-link">修心</a></li>
         </ul>
-        
+
         <div class="nav-actions">
             <div id="user-info" class="merit-display hidden cursor-pointer" onclick="location.hash='#/profile'">
                 <span id="user-avatar" class="merit-icon">🙏</span>
                 <span id="user-merit" class="merit-value">0</span>
                 <span>功德</span>
             </div>
-            
+
             <button id="login-btn" class="btn btn-primary btn-sm">登录</button>
             <button id="logout-btn" class="btn btn-ghost btn-icon hidden" title="退出">👋</button>
-            
+
             <button id="theme-toggle" class="btn btn-ghost btn-icon" title="切换主题">🌙</button>
-            
+
             <button id="menu-toggle" class="nav-mobile-toggle">
                 <span></span>
                 <span></span>
@@ -50,7 +54,7 @@
             </button>
         </div>
     </nav>
-    
+
     <!-- 移动端菜单 -->
     <div id="mobile-menu" class="nav-mobile-menu">
         <ul class="nav-mobile-links">
@@ -62,17 +66,17 @@
             <li><a href="#/profile" class="nav-mobile-link">个人修行</a></li>
         </ul>
     </div>
-    
+
     <!-- 主内容区 -->
     <div class="content-wrapper">
         <div id="app-container">
             <!-- 页面内容将通过 JS 动态注入 -->
         </div>
     </div>
-    
+
     <!-- Toast 提示容器 -->
     <div id="toast-container" class="toast-container"></div>
-    
+
     <!-- 登录/注册模态框 -->
     <div id="login-modal" class="modal-overlay">
         <div class="modal">
@@ -83,19 +87,21 @@
             <div class="modal-body">
                 <form id="login-form">
                     <input type="hidden" name="isRegister" value="false">
-                    
+
                     <div class="input-group mb-lg">
                         <label class="input-label">法号 (用户名)</label>
-                        <input type="text" name="dharmaName" class="input" placeholder="请取一个法号..." required autocomplete="username">
+                        <input type="text" name="dharmaName" class="input" placeholder="请取一个法号..." required
+                            autocomplete="username">
                     </div>
-                    
+
                     <div class="input-group mb-xl">
                         <label class="input-label">心中密语 (密码)</label>
-                        <input type="password" name="password" class="input" placeholder="输入密码..." required autocomplete="current-password">
+                        <input type="password" name="password" class="input" placeholder="输入密码..." required
+                            autocomplete="current-password">
                     </div>
-                    
+
                     <button type="submit" class="btn btn-primary w-full mb-md" style="width: 100%;">开始修行</button>
-                    
+
                     <div class="text-center">
                         <a href="#" id="toggle-auth-mode" class="text-muted text-sm">还没有账号？去注册</a>
                     </div>
@@ -104,6 +110,30 @@
         </div>
     </div>
 
+    <!-- 底部导航栏 (仅移动端) -->
+    <nav class="bottom-nav">
+        <a href="#/" class="bottom-nav-item active">
+            <span class="bottom-nav-icon">🏠</span>
+            <span class="bottom-nav-label">首页</span>
+        </a>
+        <a href="#/worship" class="bottom-nav-item">
+            <span class="bottom-nav-icon">🏯</span>
+            <span class="bottom-nav-label">礼佛</span>
+        </a>
+        <a href="#/confession" class="bottom-nav-item">
+            <span class="bottom-nav-icon">🔥</span>
+            <span class="bottom-nav-label">忏悔</span>
+        </a>
+        <a href="#/wish" class="bottom-nav-item">
+            <span class="bottom-nav-icon">🎋</span>
+            <span class="bottom-nav-label">祈愿</span>
+        </a>
+        <a href="#/scripture" class="bottom-nav-item">
+            <span class="bottom-nav-icon">📖</span>
+            <span class="bottom-nav-label">修心</span>
+        </a>
+    </nav>
+
     <!-- 脚本引入 -->
     <script src="js/storage.js"></script>
     <script src="js/user.js"></script>
@@ -111,4 +141,5 @@
     <script src="js/particles.js"></script>
     <script src="js/app.js"></script>
 </body>
+
 </html>
